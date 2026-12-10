@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TP5 – Mise en production – React Native</title>
+  <link rel="stylesheet" href="../assets/css/enonce.css">
+</head>
+<body>
+
+<header class="entete">
+  <div class="titre">
+    <h1>TP5 – Mettre le projet en production</h1>
+    <p><span class="code-module">React Native</span> · En trinôme · Avant la soutenance</p>
+  </div>
+</header>
+
+<main>
+
+  <p>
+    Votre application tourne sur vos machines. Elle va maintenant vivre sans elles : une <strong>version web publique</strong> sur GitHub Pages,
+    puis, si vous avez un téléphone Android dans le groupe, une <strong>préversion Android</strong> installable par un lien.
+  </p>
+
+  <div class="encadre neutre">
+    <span class="intitule">Ce TP en bref</span>
+    <ul>
+      <li><strong>Objectifs</strong> : publier la version web du projet, mettre son adresse dans le README, produire un APK de préversion avec EAS, puis passer la check-list avant le rendu.</li>
+      <li>En trinôme, dans le dépôt du projet. Le temps qui reste ensuite est du temps projet.</li>
+      <li>La version web déployée fait partie de la grille de production du projet. L'APK Android n'est pas exigé.</li>
+      <li>La démo du cours 5 vous sert de modèle : la <a href="https://chris-chevalier.github.io/staybnb-demo/" target="_blank">version web de StayBnB</a> et son <a href="https://github.com/Chris-CHEVALIER/staybnb-demo" target="_blank">dépôt</a>.</li>
+    </ul>
+  </div>
+
+  <nav class="sommaire">
+    <a href="#etape-1"><span class="n">Étape 1</span><br>Publier le web</a>
+    <a href="#etape-2"><span class="n">Étape 2</span><br>Une préversion Android</a>
+    <a href="#rendu"><span class="n">Checklist</span><br>Avant le rendu</a>
+  </nav>
+
+  <!-- ================================================================== -->
+  <section class="defi" id="etape-1">
+    <h2><span class="num">1</span> Publier la version web</h2>
+    <div class="meta"><span class="etiquette clair">expo export · gh-pages · GitHub Pages</span></div>
+    <ol>
+      <li>Vérifiez que le projet compile : <code>npx tsc --noEmit</code> et <code>npx expo lint</code> ne doivent afficher aucune erreur.</li>
+      <li>Dans <code>app.json</code>, ajoutez <code>"baseUrl": "/&lt;nom de votre dépôt&gt;"</code> dans <code>experiments</code>. Vérifiez que <code>web.output</code> vaut <code>"single"</code>.</li>
+      <li>Installez l'outil de publication avec <code>npm install --save-dev gh-pages</code>.</li>
+      <li>Ajoutez les deux scripts ci-dessous dans le <code>package.json</code> de votre projet, à côté des scripts existants.</li>
+      <li>Depuis le poste qui a le <code>.env.local</code>, lancez <code>npm run deploy</code>.</li>
+      <li>Dans le dépôt GitHub, <strong>Settings</strong> puis <strong>Pages</strong> : la source doit être la branche <code>gh-pages</code>, dossier <code>/ (root)</code>.</li>
+      <li>Ouvrez <code>https://&lt;compte&gt;.github.io/&lt;dépôt&gt;/</code>, connectez-vous et rechargez la page d'un écran de détail.</li>
+      <li>Ajoutez l'adresse du site en haut du README, puis faites une pull request.</li>
+    </ol>
+    <pre data-titre="package.json (extrait : les deux scripts à ajouter)"><code class="language-json" data-trim>
+"predeploy": "expo export -p web && node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
+"deploy": "gh-pages --nojekyll -d dist"
+    </code></pre>
+    <details>
+      <summary>Indice : la page reste blanche</summary>
+      <p>Ouvrez la console du navigateur. Si les scripts sont en 404, <code>baseUrl</code> ne correspond pas au nom du dépôt : la casse compte et le nom commence par une barre oblique.</p>
+    </details>
+    <details>
+      <summary>Indice : une erreur 404 de GitHub au rechargement</summary>
+      <p>GitHub Pages ne connaît que les fichiers. Pour une adresse comme <code>/recipes/42</code>, il sert <code>404.html</code>. Vérifiez que <code>predeploy</code> crée bien ce fichier dans <code>dist/</code>.</p>
+    </details>
+    <details>
+      <summary>Indice : Firebase refuse la clé</summary>
+      <p><code>auth/invalid-api-key</code> veut dire que l'export n'a pas trouvé les variables <code>EXPO_PUBLIC_…</code>. Remplissez <code>.env.local</code> sur le poste qui publie, puis relancez <code>npm run deploy</code>.</p>
+    </details>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="defi" id="etape-2">
+    <h2><span class="num">2</span> Une préversion Android</h2>
+    <div class="meta"><span class="etiquette clair">EAS Build · distribution interne</span></div>
+    <p>Cette étape demande un téléphone Android pour tester. Un seul membre du groupe crée un <a href="https://expo.dev/signup" target="_blank">compte Expo</a>.</p>
+    <ol>
+      <li>Installez EAS CLI avec <code>npm install --global eas-cli</code>, puis lancez <code>eas login</code> et <code>eas init</code>.</li>
+      <li>Ajoutez <code>android.package</code> dans <code>app.json</code>, par exemple <code>"com.&lt;nom&gt;.&lt;application&gt;"</code>, en minuscules et sans tiret.</li>
+      <li>Créez <code>eas.json</code> à la racine du projet avec le profil <code>preview</code> du cours.</li>
+      <li>Envoyez vos variables Firebase à EAS avec <code>eas env:push preview --path .env.local</code>.</li>
+      <li>Lancez <code>eas build -p android --profile preview</code> et acceptez la création de la keystore.</li>
+      <li>Une fois le build terminé, scannez le QR code avec le téléphone Android, installez l'APK et connectez-vous.</li>
+      <li>Si tout marche, ajoutez le lien du build dans le README.</li>
+    </ol>
+    <pre data-fichier="demos/cours5/eas.json" data-titre="eas.json"><code class="language-json" data-line-numbers="">{
+  "cli": {
+    "version": "&gt;= 28.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  }
+}</code></pre>
+    <details>
+      <summary>Indice : le build attend longtemps</summary>
+      <p>Les builds gratuits passent dans une file d'attente partagée. Continuez le projet pendant ce temps : la page du build sur <a href="https://expo.dev/" target="_blank">expo.dev</a> se met à jour toute seule.</p>
+    </details>
+    <details>
+      <summary>Indice : l'application s'ouvre mais Firebase ne répond pas</summary>
+      <p>Le build ne lit pas <code>.env.local</code>. Vérifiez avec <code>eas env:list preview</code> que les six variables sont sur EAS, puis relancez un build.</p>
+    </details>
+  </section>
+
+  <!-- ================================================================== -->
+  <section class="defi" id="rendu">
+    <h2><span class="num">✓</span> Avant le rendu</h2>
+    <ul class="checklist">
+      <li><code>npx tsc --noEmit</code> et <code>npx expo lint</code> n'affichent aucune erreur.</li>
+      <li>Un membre clone le dépôt dans un dossier neuf, suit le README à la lettre et lance l'application sans aide.</li>
+      <li>Le README donne l'installation (avec <code>.env.example</code>), l'adresse du site, ce que fait chacun et la déclaration d'usage de l'IA.</li>
+      <li>Le site est republié après le dernier commit et marche en navigation privée.</li>
+      <li>Chaque écran affiche un état de chargement, d'erreur et de liste vide. Coupez le réseau pour le vérifier.</li>
+      <li>Les règles Firestore sont publiées. Le mode test n'est activé nulle part.</li>
+      <li><code>git ls-files | grep env</code> ne montre que <code>.env.example</code>.</li>
+    </ul>
+    <p>
+      Le rendu final est le dernier commit poussé sur <code>main</code> le 17 décembre avant 23h59.
+    </p>
+  </section>
+
+</main>
+
+<footer class="pied">React Native · TP5 · Chris CHEVALIER</footer>
+
+<script src="../assets/vendor/reveal/plugin/highlight/highlight.js"></script>
+<script src="../assets/js/enonce.js"></script>
+</body>
+</html>

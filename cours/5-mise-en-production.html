@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mise en production – React Native</title>
+  <link rel="stylesheet" href="../assets/vendor/reveal/dist/reset.css">
+  <link rel="stylesheet" href="../assets/vendor/reveal/dist/reveal.css">
+  <link rel="stylesheet" href="../assets/css/theme.css">
+</head>
+<body data-pied="React Native · Cours 5 · Mise en production">
+<div class="reveal">
+<div class="slides">
+
+  <section data-layout="titre">
+    <h1>Mise en production</h1>
+    <div class="sous-titre">
+      <span class="code-module">Cours 5</span> – Publier la version web et partager une préversion Android<br>
+      Chris CHEVALIER
+    </div>
+  </section>
+
+
+  <section>
+    <h2>Ce qu'on fait aujourd'hui</h2>
+    <div class="corps">
+      <div class="colonnes trois">
+        <div class="carte"><h3>1. Le web en ligne</h3><ul class="dense"><li>Une adresse publique sur GitHub Pages</li><li>Une seule commande pour republier</li></ul></div>
+        <div class="carte"><h3>2. Une préversion Android</h3><ul class="dense"><li>Une vraie application, compilée dans le nuage par EAS</li><li>Installable par un lien ou un QR code</li></ul></div>
+        <div class="carte"><h3>3. Une check-list</h3><ul class="dense"><li>Ce qu'on vérifie avant le rendu</li><li>Du README aux règles de sécurité</li></ul></div>
+      </div>
+      <div class="encadre" style="margin-top: 20px;">Le résultat de ce cours est en ligne : la <a href="https://chris-chevalier.github.io/staybnb-demo/" target="_blank">version web de StayBnB</a> et son <a href="https://github.com/Chris-CHEVALIER/staybnb-demo" target="_blank">dépôt</a>. On part du projet obtenu à la fin du cours 4.</div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section data-layout="section">
+    <div class="numero">01</div>
+    <h2>Le web sur GitHub Pages</h2>
+    <div class="sous-titre">Exporter, configurer, publier</div>
+  </section>
+
+  <section>
+    <h2>Développement ou production ?</h2>
+    <div class="corps">
+      <div class="colonnes">
+        <div class="carte">
+          <h3><code>npm start</code></h3>
+          <ul class="dense">
+            <li>Lance <a href="https://metrobundler.dev/" target="_blank">Metro</a>, le serveur de développement</li>
+            <li>Recharge l'application à chaque modification</li>
+            <li>Code lisible mais lent, servi par votre machine. Si elle s'éteint, l'application disparaît</li>
+          </ul>
+        </div>
+        <div class="carte">
+          <h3><code>npx expo export -p web</code></h3>
+          <ul class="dense">
+            <li>Produit un dossier <code>dist/</code> de <strong>fichiers statiques</strong> : HTML, JavaScript minifié, images</li>
+            <li>N'importe quel hébergeur peut les servir, sans serveur Node</li>
+            <li>C'est l'équivalent du <code>npm run build</code> d'un projet React</li>
+          </ul>
+        </div>
+      </div>
+      <p class="petit muet" style="margin-top: 14px;">Un fichier statique est envoyé tel quel au navigateur, sans calcul côté serveur. <a href="https://pages.github.com/" target="_blank">GitHub Pages</a> héberge gratuitement des fichiers statiques depuis un dépôt GitHub. La démarche suit le guide <a href="https://docs.expo.dev/guides/publishing-websites/" target="_blank">Publish websites</a> d'Expo.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Publier dans un sous-dossier</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre class="mini" data-fichier="demos/etapes/cours5/web/app.json" data-titre="app.json"><code class="language-json" data-line-numbers="3-4,38">{
+  "expo": {
+    "name": "StayBnB",
+    "slug": "staybnb-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "staybnb",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/expo.icon"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/staybnb-demo",
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}</code></pre>
+        <div>
+          <ul class="dense">
+            <li>GitHub Pages publie le dépôt <code>staybnb-demo</code> à l'adresse <code>https://&lt;compte&gt;.github.io/staybnb-demo/</code>, donc dans un sous-dossier</li>
+            <li><a href="https://docs.expo.dev/versions/latest/config/app/#baseurl" target="_blank"><code>baseUrl</code></a> vaut <code>"/&lt;nom du dépôt&gt;"</code>. Sans lui, le navigateur cherche les scripts à la racine du domaine et la page reste blanche</li>
+            <li><code>name</code> est le nom affiché de l'application, <code>slug</code> son identifiant dans les URL d'Expo</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Installer <code>gh-pages</code></h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre data-titre="Terminal"><code class="language-bash" data-trim>
+npm install --save-dev gh-pages
+        </code></pre>
+        <div>
+          <ul class="dense">
+            <li><a href="https://www.npmjs.com/package/gh-pages" target="_blank"><code>gh-pages</code></a> pousse un dossier sur une branche <code>gh-pages</code> du dépôt, que GitHub Pages publie</li>
+            <li><code>--save-dev</code> le range dans les <code>devDependencies</code> : il sert à publier, pas à faire tourner l'application</li>
+            <li>Le projet doit déjà être relié à son dépôt GitHub (<code>git remote -v</code> affiche <code>origin</code>)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Deux scripts pour publier</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre class="mini" data-fichier="demos/cours5/package.json" data-titre="package.json"><code class="language-json" data-line-numbers="2,37,46-48">{
+  "name": "staybnb-demo",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@expo/ui": "~58.0.20",
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "~58.0.14",
+    "expo-constants": "~58.0.12",
+    "expo-device": "~58.0.5",
+    "expo-font": "~58.0.8",
+    "expo-glass-effect": "~58.0.4",
+    "expo-image": "~58.0.15",
+    "expo-linking": "~58.0.13",
+    "expo-router": "~58.0.23",
+    "expo-splash-screen": "~58.0.10",
+    "expo-status-bar": "~58.0.3",
+    "expo-symbols": "~58.0.4",
+    "expo-system-ui": "~58.0.6",
+    "expo-web-browser": "~58.0.6",
+    "firebase": "^13.4.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.0",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.10.1",
+    "react-native-screens": "~4.30.0",
+    "react-native-web": "~0.21.4",
+    "react-native-worklets": "0.13.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "gh-pages": "^6.3.0",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "reset-project": "node ./scripts/reset-project.js",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "lint": "expo lint",
+    "predeploy": "expo export -p web &amp;&amp; node -e \"require('fs').copyFileSync('dist/index.html', 'dist/404.html')\"",
+    "deploy": "gh-pages --nojekyll -d dist"
+  },
+  "private": true
+}</code></pre>
+        <div>
+          <ul class="dense">
+            <li>npm lance <code>predeploy</code> tout seul avant <code>deploy</code></li>
+            <li><code>predeploy</code> exporte le site, puis copie <code>index.html</code> en <code>404.html</code>. GitHub Pages ne connaît pas les routes d'Expo Router : pour <code>/stays/s1</code>, il renvoie <code>404.html</code>, c'est-à-dire notre application, qui lit l'URL et affiche le bon écran</li>
+            <li>La copie passe par <code>node -e</code> pour marcher aussi sous Windows, où <code>cp</code> n'existe pas</li>
+            <li><code>--nojekyll</code> désactive <a href="https://jekyllrb.com/" target="_blank">Jekyll</a>, le générateur de GitHub Pages, qui ignorerait le dossier <code>_expo</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Publier</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre data-titre="Terminal"><code class="language-bash" data-trim>
+npm run deploy
+        </code></pre>
+        <div>
+          <ul class="dense">
+            <li><code>Published</code> s'affiche : la branche <code>gh-pages</code> contient <code>dist/</code></li>
+            <li>Dans <strong>Settings</strong> › <strong>Pages</strong> du dépôt, la source doit être la branche <code>gh-pages</code>, dossier <code>/ (root)</code></li>
+            <li>L'export lit votre <code>.env.local</code>. Sans lui, le site part sans Firebase</li>
+            <li>Après chaque modification, relancez <code>npm run deploy</code></li>
+            <li class="testez">✅ <strong>Testez</strong> : ouvrez <code>https://&lt;compte&gt;.github.io/&lt;dépôt&gt;/</code>, connectez-vous et rechargez la page d'un séjour</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Si le site ne marche pas</h2>
+    <div class="corps">
+      <table class="serre">
+        <tr><th>Symptôme</th><th>Cause probable</th><th>Solution</th></tr>
+        <tr><td>Page blanche, scripts en 404 dans la console</td><td><code>baseUrl</code> absent ou mal écrit</td><td><code>"/&lt;nom exact du dépôt&gt;"</code>, puis republier</td></tr>
+        <tr><td>Erreur 404 de GitHub en rechargeant un écran</td><td>Pas de <code>404.html</code></td><td>Vérifier le script <code>predeploy</code></td></tr>
+        <tr><td>Erreur <code>auth/invalid-api-key</code></td><td><code>.env.local</code> absent au moment de l'export</td><td>Le remplir, puis republier</td></tr>
+        <tr><td>L'ancienne version s'affiche</td><td>Cache du navigateur ou publication en cours</td><td>Patienter, puis recharger sans cache</td></tr>
+      </table>
+      <ul class="dense" style="margin-top: 16px;">
+        <li>La configuration Firebase est maintenant lisible par tous dans le JavaScript publié. Ce n'est pas un secret : seules vos <strong>règles Firestore</strong> protègent les données. Vérifiez qu'elles ne sont pas en mode test</li>
+        <li>La connexion par e-mail marche sur n'importe quel domaine. Une connexion Google demanderait d'ajouter <code>&lt;compte&gt;.github.io</code> aux <em>domaines autorisés</em> d'Authentication</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section data-layout="section">
+    <div class="numero">02</div>
+    <h2>Une préversion Android</h2>
+    <div class="sous-titre">Compiler dans le nuage avec EAS</div>
+  </section>
+
+  <section>
+    <h2>Expo Go ou vraie application ?</h2>
+    <div class="corps">
+      <div class="colonnes">
+        <div class="carte">
+          <h3>Expo Go</h3>
+          <ul class="dense">
+            <li>Une application générique qui charge votre JavaScript depuis <code>npm start</code></li>
+            <li>Parfait pour développer, inutilisable sans votre ordinateur</li>
+          </ul>
+        </div>
+        <div class="carte">
+          <h3>Un build</h3>
+          <ul class="dense">
+            <li>Votre application, avec son nom et son icône, autonome</li>
+            <li><a href="https://docs.expo.dev/build/introduction/" target="_blank">EAS Build</a> la compile sur les serveurs d'Expo : pas besoin d'Android Studio</li>
+            <li>Sur Android, on obtient un <strong>APK</strong>, le fichier d'installation d'une application</li>
+          </ul>
+        </div>
+      </div>
+      <ul class="dense" style="margin-top: 16px;">
+        <li>EAS (<em>Expo Application Services</em>) est gratuit avec un <a href="https://expo.dev/signup" target="_blank">compte Expo</a>. Les builds gratuits attendent leur tour dans une file d'attente</li>
+        <li>Sur iOS, installer un build hors de l'App Store exige un compte Apple Developer payant (99 $ par an). On se limite donc à Android</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Relier le projet à EAS</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre data-titre="Terminal"><code class="language-bash" data-trim>
+npm install --global eas-cli
+eas login
+eas init
+        </code></pre>
+        <div>
+          <ul class="dense">
+            <li><a href="https://docs.expo.dev/eas/cli/" target="_blank">EAS CLI</a> est l'outil en ligne de commande d'EAS. On l'installe une fois pour toutes sur la machine</li>
+            <li><code>eas login</code> vous connecte avec votre compte Expo. Un seul membre du groupe suffit</li>
+            <li><code>eas init</code> crée le projet sur <a href="https://expo.dev/" target="_blank">expo.dev</a> et inscrit son identifiant dans <code>app.json</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>L'identité de l'application</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre class="mini" data-fichier="demos/cours5/app.json" data-titre="app.json"><code class="language-json" data-line-numbers="20-21,42-48">{
+  "expo": {
+    "name": "StayBnB",
+    "slug": "staybnb-demo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "staybnb",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/expo.icon"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.chrischevalier.staybnb"
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/staybnb-demo",
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f8090254-cc26-49f4-9332-835fad0ff925"
+      }
+    },
+    "owner": "n0tchris"
+  }
+}</code></pre>
+        <div>
+          <ul class="dense">
+            <li><code>eas init</code> a ajouté <code>extra.eas.projectId</code> et <code>owner</code>, le compte Expo propriétaire</li>
+            <li>Ajoutez vous-même <code>android.package</code>, l'identifiant unique de l'application sur Android. Par convention, c'est un nom de domaine à l'envers suivi du nom de l'application</li>
+            <li>Ces identifiants ne sont pas secrets</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Un profil de build</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre class="mini" data-fichier="demos/cours5/eas.json" data-titre="eas.json"><code class="language-json" data-line-numbers="">{
+  "cli": {
+    "version": "&gt;= 28.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  }
+}</code></pre>
+        <div>
+          <ul class="dense">
+            <li>Créez <code>eas.json</code> à la racine du projet. Il décrit des <a href="https://docs.expo.dev/build/eas-json/" target="_blank">profils de build</a></li>
+            <li>Le profil <code>preview</code> produit un <code>apk</code> en <a href="https://docs.expo.dev/build/internal-distribution/" target="_blank">distribution interne</a> : partagé par un lien, sans passer par le Play Store</li>
+            <li><code>environment</code> désigne les variables d'environnement à utiliser, rangées sur EAS</li>
+            <li><code>appVersionSource</code> laisse EAS numéroter les versions</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Lancer le build</h2>
+    <div class="corps">
+      <div class="colonnes code-texte">
+        <pre data-titre="Terminal"><code class="language-bash" data-trim>
+eas env:push preview --path .env.local
+eas build -p android --profile preview
+        </code></pre>
+        <div>
+          <ul class="dense">
+            <li>Git ignore <code>.env.local</code>, donc les serveurs d'EAS ne le reçoivent pas. <code>eas env:push</code> leur envoie ses variables, dans l'environnement <code>preview</code></li>
+            <li>Au premier build, EAS propose de créer une <em>keystore</em>, la clé qui signe l'application. Acceptez. EAS la garde pour vous</li>
+            <li>Le build prend de 10 à 20 minutes. Le terminal affiche ensuite un lien et un QR code</li>
+            <li class="testez">✅ <strong>Testez</strong> : scannez le QR code avec un téléphone Android, installez l'APK en autorisant la source, puis connectez-vous</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================== -->
+  <section data-layout="section">
+    <div class="numero">03</div>
+    <h2>Avant le rendu</h2>
+    <div class="sous-titre">La check-list du projet</div>
+  </section>
+
+  <section>
+    <h2>La check-list</h2>
+    <div class="corps">
+      <table class="serre">
+        <tr><th>À vérifier</th><th>Comment</th></tr>
+        <tr><td>Le code compile et respecte le lint</td><td><code>npx tsc --noEmit</code> puis <code>npx expo lint</code>, sans erreur</td></tr>
+        <tr><td>Un camarade peut lancer le projet</td><td>Cloner le dépôt dans un dossier neuf et suivre le README à la lettre</td></tr>
+        <tr><td>Le README est complet</td><td>Installation, <code>.env.example</code>, lien du site, rôle de chacun, déclaration d'usage de l'IA</td></tr>
+        <tr><td>Le site est à jour</td><td><code>npm run deploy</code> après le dernier commit, puis un test en navigation privée</td></tr>
+        <tr><td>Chaque écran gère ses états</td><td>Chargement, erreur, liste vide : coupez le réseau pour voir</td></tr>
+        <tr><td>Les données sont protégées</td><td>Règles Firestore publiées, jamais <code>if true</code></td></tr>
+        <tr><td>Aucun secret dans le dépôt</td><td><code>git ls-files | grep env</code> ne montre que <code>.env.example</code></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>À retenir</h2>
+    <div class="corps">
+      <ul>
+        <li><code>npx expo export -p web</code> produit des fichiers statiques. GitHub Pages les sert gratuitement</li>
+        <li>Dans un sous-dossier, il faut <code>baseUrl</code>. Pour recharger un écran, il faut <code>404.html</code></li>
+        <li><code>npm run deploy</code> exporte puis publie la branche <code>gh-pages</code> en une commande</li>
+        <li>EAS Build compile une vraie application dans le nuage. Le profil <code>preview</code> donne un APK installable par un lien</li>
+        <li>Les variables de <code>.env.local</code> ne quittent pas votre machine. On les envoie à EAS avec <code>eas env:push</code></li>
+      </ul>
+    </div>
+  </section>
+
+  <section data-layout="titre">
+    <h1>Des questions ?</h1>
+    <div class="sous-titre">
+      Chris CHEVALIER<br>
+      chevalier@chris-freelance.com
+    </div>
+  </section>
+
+</div>
+</div>
+
+<script src="../assets/vendor/reveal/dist/reveal.js"></script>
+<script src="../assets/vendor/reveal/plugin/highlight/highlight.js"></script>
+<script src="../assets/vendor/reveal/plugin/notes/notes.js"></script>
+<script src="../assets/js/theme.js"></script>
+</body>
+</html>
